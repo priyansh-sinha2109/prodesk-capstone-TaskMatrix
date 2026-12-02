@@ -2,9 +2,57 @@
 
 TaskMatrix is a proposed agile project management platform for small engineering teams and internal delivery groups. Each task has one project record shared by the backlog, Kanban board and sprint dashboard. A delivery lead can plan the next sprint from that record, a contributor can update it, and a stakeholder can follow progress with read-only access.
 
-**Current phase:** Planning and Architecture
+**Current phase:** Sprint 2 — MERN authentication. The planning sprint checklist below records the approved design deliverables.
 
 **Designated track:** Full Stack Development (MERN)
+
+## Sprint 2 — local authentication
+
+Use Node.js 24 and npm. Sprint 2 runs directly as JavaScript with Express and React JSX. The API listens on port 5000 and the React client on port 5173. In two terminals, start from the repository root.
+
+**Backend**
+
+```powershell
+cd backend
+npm ci
+# First setup only, if .env does not exist:
+node -e "const fs=require('fs'); fs.writeFileSync('.env', fs.readFileSync('.env.example','utf8').replace('JWT_SIGNING_KEY=', 'JWT_SIGNING_KEY='+require('crypto').randomBytes(48).toString('hex')), {flag:'wx'})"
+npm run dev
+```
+
+Set the Atlas URI in the ignored `backend/.env`. Mongoose explicitly selects the `taskmatrix` database, and startup waits for the connection and the unique email index. Keep the signing key on the server. Use `npm start` to run without nodemon.
+
+**Frontend**
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+Open `http://localhost:5173/register`, create an account, then log in. The dashboard verifies the token with the API before showing the user's name and email. Run `npm run build` in the frontend directory for a production build.
+
+### Postman verification
+
+Set `baseUrl` to `http://localhost:5000/api/v1`. Use Body → raw → JSON for both POST requests.
+
+| Request | Body or authorization | Expected result |
+| --- | --- | --- |
+| POST `{{baseUrl}}/auth/register` | `{"displayName":"Sprint Reviewer","email":"reviewer@example.test","password":"ExampleOnly123!"}` | 201 with id, displayName and email. Repeat the request for 409. |
+| POST `{{baseUrl}}/auth/login` | `{"email":"reviewer@example.test","password":"ExampleOnly123!"}` | 200 with accessToken. A wrong password returns 401. |
+| GET `{{baseUrl}}/me` | Authorization → Bearer Token → paste accessToken | 200 with the safe user profile. No token, an altered token or the token after 15 minutes returns 401. |
+
+An invalid email or a password shorter than eight characters returns 400. Passwords must fit 72 UTF-8 bytes. Registration uses the database schema's 80-character displayName limit (the planning OpenAPI gives 100). In MongoDB Compass inspect the reviewer's document in `taskmatrix.users`: passwordHash should be a bcrypt hash, and there should be no password field.
+
+### Sprint verification status
+
+| Priority | Implemented | Verification |
+| --- | --- | --- |
+| P0 | JavaScript React/Express setup, Mongoose user model, salted bcryptjs hashing | Complete. The owner verified Atlas connectivity and stored bcrypt hashes. |
+| P1 | Registration, duplicate handling, login, signed 15-minute JWT and React forms | Complete. The owner verified registration, login and JWT persistence. |
+| P2 | Bearer middleware, protected profile and dashboard guard | Complete. The owner verified protected endpoints and automatic redirection to login. |
+
+Sprint 2 temporarily stores the access JWT in localStorage as required. JavaScript running on the same origin can read it, so an XSS vulnerability could expose the token until expiry. The approved long-term design uses an in-memory access token and a rotating HttpOnly refresh cookie. This sprint returns only accessToken on login and requires a new login at expiry. The PRD and OpenAPI below continue to describe the broader planned system.
 
 ## Table of contents
 
@@ -82,9 +130,9 @@ One Owner per workspace in the capstone. Ownership is fixed. Admins cannot chang
 
 | Layer | Proposed choice and reason |
 | --- | --- |
-| Interface | React.js and TypeScript for typed views, Vite for builds, React Router for scoped pages, Tailwind CSS and shadcn/ui for consistent controls, Lucide Icons for labeled actions. |
+| Interface | React.js and JavaScript/JSX for views, Vite for builds, React Router for scoped pages. Tailwind CSS, shadcn/ui and Lucide Icons remain planned for later work. |
 | Interaction and data | Redux Toolkit for shared UI state, RTK Query for server data, dnd-kit for board movement and Recharts for analytics. |
-| API | Node.js, Express.js and TypeScript in a modular monolith. REST controllers validate with Zod, services enforce business rules, and data-access modules use Mongoose. |
+| API | Node.js, Express.js and JavaScript in a modular monolith. Authentication controllers validate with Zod and use Mongoose. Other domain modules remain planned. |
 | Persistence | MongoDB Atlas for indexed tenant-scoped queries and multi-document transactions. Memberships link users to workspaces. |
 | Security | bcrypt password hashes, JWT access tokens in memory, rotated refresh tokens in secure HttpOnly cookies, CSRF checks, rate limiting and membership-based authorization. |
 | Verification and hosting | Vitest for unit tests, Supertest for API integration and Playwright for user journeys. Proposed hosts are Vercel, Render and Atlas. |
