@@ -18,7 +18,9 @@ Authenticated `POST /api/v1/ai/summarize` accepts a title (1–200 characters) a
 
 ### Production deployment status
 
-The frontend is deployed at https://taskmatrix-capstone-priyansh-sinhas-projects.vercel.app and serves direct routes. The intended backend is https://taskmatrix-capstone-api.onrender.com. The Render build fails because the service root is already `backend/` while its build command also changes into `backend`. Set the build command to `npm ci`, the start command to `node server.js`, and the health check to `/health`, then redeploy. Production integration, log retention, Stripe, concurrency and memory verification remain pending. No production concurrency or memory measurements were collected.
+The frontend is deployed at https://taskmatrix-capstone-priyansh-sinhas-projects.vercel.app and the backend at https://taskmatrix-capstone-api.onrender.com. Render uses the `backend` root, `npm ci`, `node server.js`, and `/health`. The production health endpoint, browser registration and login, CORS, and Stripe test session creation passed. Stripe success and cancellation URLs use the frontend origin. Production AI generation returned 503, with provider status 400 in the logs, so task creation and end-to-end enrichment remain unverified. Production log retrieval works, but long-term retention is unverified. Render deploys are manual.
+
+On December 4, 2026, two short health endpoint tests used four concurrent clients and 20 requests per round. Round one took 918 ms, averaged 155 ms and had a p95 of 315 ms. Round two took 605 ms, averaged 120 ms and had a p95 of 203 ms. Both had zero HTTP errors. Render reported 80,633,860 bytes before the test and 96,817,150 bytes at the next minute sample, which included other activity. A redeployment replaced the instance, so an after-settling comparison is unavailable. The short test does not establish the absence of memory leaks. P2 remains incomplete.
 
 ### Deployment
 
