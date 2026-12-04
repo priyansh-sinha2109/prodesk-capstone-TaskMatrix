@@ -16,6 +16,10 @@ Winston emits structured JSON to the host console. Development also retains five
 
 Authenticated `POST /api/v1/ai/summarize` accepts a title (1–200 characters) and optional description (up to 4000 characters), and returns a JSON object with a summary of up to 480 characters. Task creation calls the same Gemini function before opening the write transaction. The server writes the original task and optional string field `aiSummary` together. Older documents require no migration. A provider failure returns 503 and the creation form remains available for retry. Reading, editing and archiving tasks do not generate summaries. Generation is limited to three concurrent calls per process with a 12-second deadline.
 
+### Production deployment status
+
+The frontend is deployed at https://taskmatrix-capstone-priyansh-sinhas-projects.vercel.app and serves direct routes. The intended backend is https://taskmatrix-capstone-api.onrender.com. The Render build fails because the service root is already `backend/` while its build command also changes into `backend`. Set the build command to `npm ci`, the start command to `node server.js`, and the health check to `/health`, then redeploy. Production integration, log retention, Stripe, concurrency and memory verification remain pending. No production concurrency or memory measurements were collected.
+
 ### Deployment
 
 After approval to publish, deploy the published revision on a free Render Node web service from `backend`, build with `npm ci`, start with `node server.js` and set the health check to `/health`. Configure Node 24, `NODE_ENV=production`, the existing Atlas, JWT and Stripe test variables from the environment example, and both Gemini settings through Render. Allow only the service's listed outbound IP ranges in Atlas if necessary. Set `FRONTEND_ORIGIN` to the final HTTPS Vercel origin for CORS and Stripe redirects. Render supplies PORT.
