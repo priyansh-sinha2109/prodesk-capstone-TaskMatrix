@@ -508,6 +508,7 @@ export default function Dashboard({ user }) {
             </div>
             <h1>{modal.task.title}</h1>
             <div className="task-description">
+              {modal.task.aiSummary && <><h3>AI summary</h3><p>{modal.task.aiSummary}</p></>}
               <h3>Description</h3>
               <p>{modal.task.description || "No description."}</p>
             </div>

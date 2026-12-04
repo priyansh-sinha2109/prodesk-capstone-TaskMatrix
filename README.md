@@ -6,6 +6,28 @@ TaskMatrix is a proposed agile project management platform for small engineering
 
 **Designated track:** Full Stack Development (MERN)
 
+## Code Freeze sprint
+
+Run both services using the local setup below. Add a valid server-side `GEMINI_API_KEY` and set `GEMINI_MODEL` in the backend environment to an enabled text generation model. Restart the API after changing environment values.
+
+Helmet applies globally. The single-instance API limits each IP to 180 API requests and 10 authentication attempts per minute. The two generation paths share a limit of six attempts per authenticated user per minute. Override these with positive integers in `API_LIMIT`, `AUTH_LIMIT` and `AI_LIMIT`. Limit violations return 429. Local connections use the socket address. Render uses the nearest forwarding hop; verify client IP separation behind the deployed ingress before release.
+
+Winston emits structured JSON to the host console. Development also retains five rotating 1 MiB files in `backend/logs` when launched from the backend directory. Access records use route templates, request IDs, status and elapsed milliseconds. Payloads, raw URLs and headers are omitted.
+
+Authenticated `POST /api/v1/ai/summarize` accepts a title (1–200 characters) and optional description (up to 4000 characters), and returns a JSON object with a summary of up to 480 characters. Task creation calls the same Gemini function before opening the write transaction. The server writes the original task and optional string field `aiSummary` together. Older documents require no migration. A provider failure returns 503 and the creation form remains available for retry. Reading, editing and archiving tasks do not generate summaries. Generation is limited to three concurrent calls per process with a 12-second deadline.
+
+### Deployment
+
+After approval to publish, deploy the published revision on a free Render Node web service from `backend`, build with `npm ci`, start with `node server.js` and set the health check to `/health`. Configure Node 24, `NODE_ENV=production`, the existing Atlas, JWT and Stripe test variables from the environment example, and both Gemini settings through Render. Allow only the service's listed outbound IP ranges in Atlas if necessary. Set `FRONTEND_ORIGIN` to the final HTTPS Vercel origin for CORS and Stripe redirects. Render supplies PORT.
+
+Import the same revision on Vercel with root `frontend`, Vite preset, build command `npm run build`, output `dist`, and `VITE_API_ORIGIN` set to the Render HTTPS origin before building. The frontend rewrite supports direct navigation to React Router pages.
+
+| Priority | Verification |
+| --- | --- |
+| P0 | Local HTTP checks passed for Helmet nosniff and all three 429 limits. Structured local logs retrieved. Production retention awaits deployment. |
+| P1 | Missing JWT returned 401, invalid input returned 400. Live Gemini summary, Atlas enrichment and the task details drawer passed with gemini-3.5-flash. An earlier invalid credential returned a retryable 503. |
+| P2 | Awaiting publication approval. No TaskMatrix deployment identified. Production URLs, retention and cross-origin flows are unverified. Production audit performed zero requests; CPU, RSS and restart measurements are unavailable. |
+
 ## Feature Complete sprint
 
 Backend routes for owner-managed workspaces, projects and tasks are available under `/api/v1`. The JavaScript MERN implementation uses React, Vite, Express, Mongoose, MongoDB Atlas, JWT and Stripe. The dashboard integrates these APIs.

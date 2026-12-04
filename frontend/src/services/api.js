@@ -1,4 +1,4 @@
-export const apiOrigin = import.meta.env.VITE_API_ORIGIN ?? 'http://localhost:5000';
+export const apiOrigin = import.meta.env.VITE_API_ORIGIN ?? (import.meta.env.DEV ? 'http://localhost:5000' : '');
 export const tokenKey = 'taskmatrix.accessToken';
 
 export async function request(path, method = 'GET', body, signal) {

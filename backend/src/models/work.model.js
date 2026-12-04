@@ -24,6 +24,7 @@ export const Project = mongoose.model('Project', new Schema({
 
 const task = new Schema({
   workspaceId: ref('Workspace'), projectId: ref('Project'), authorId: ref('User'),
+  aiSummary: {type:String,maxlength:480},
   sprintId: ref('Sprint', false), assigneeId: ref('User', false),
   title: { type: String, required: true, trim: true, maxlength: 200 },
   description: { type: String, default: '', maxlength: 4000 },

@@ -12,7 +12,7 @@ const credentials = z.object({
 const registration = credentials.extend({ displayName: z.string().trim().min(1).max(80) });
 
 export function failure(res, status, code, message) {
-  return res.status(status).json({ error: { code, message, requestId: randomUUID() } });
+  return res.status(status).json({ error: { code, message, requestId: res.locals.requestId ?? randomUUID() } });
 }
 
 export async function register(req, res) {

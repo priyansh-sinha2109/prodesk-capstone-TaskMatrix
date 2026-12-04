@@ -1,3 +1,5 @@
+import {aiLimit} from '../middleware/limits.js';
+import {summarize} from '../summary.js';
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import { z } from 'zod';
@@ -99,13 +101,14 @@ async function appendPosition(scope, status, session) {
   return last ? last.position + 1 : 0;
 }
 
-workRoutes.post(taskPath, guards, async (req, res) => {
+workRoutes.post(taskPath, guards, aiLimit, async (req, res) => {
   const input = createTask.safeParse(req.body);
   if (!input.success) return invalid(res);
   const scope = res.locals.scope;
+  const aiSummary = await summarize(input.data,res.locals.requestId);
   const task = await changeBoard(res, async session => {
     const position = await appendPosition(scope, input.data.status, session);
-    const [record] = await Task.create([{ ...scope, ...input.data, position }], { session });
+    const [record] = await Task.create([{ ...scope, ...input.data, aiSummary, position }], { session });
     return record;
   });
   return task ? res.status(201).json(task) : missing(res);

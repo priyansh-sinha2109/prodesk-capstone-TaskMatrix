@@ -1,3 +1,10 @@
+import helmet from 'helmet';
+import mongoose from 'mongoose';
+import {z} from 'zod';
+import {apiLimit, authLimit, aiLimit} from './middleware/limits.js';
+import {accessLog, logger} from './logger.js';
+import {requireJwt} from './middleware/auth.middleware.js';
+import {summarize, SummaryUnavailable} from './summary.js';
 import cors from 'cors';
 import express from 'express';
 import { env } from './config/env.js';
@@ -7,15 +14,27 @@ import { workRoutes } from './routes/work.routes.js';
 import { paymentRoutes } from './routes/payment.routes.js';
 
 export const app = express();
-app.use(cors({ origin: env.frontendOrigin }));
+if (process.env.RENDER === 'true') app.set('trust proxy', 1);
+app.use(accessLog, helmet());
+app.use(cors({origin:[env.frontendOrigin,'http://localhost:5173']}));
+app.get('/health', (_req,res)=>res.sendStatus(mongoose.connection.readyState === 1 ? 200 : 503));
+app.use('/api/v1', apiLimit);
+app.use(['/api/v1/auth/register','/api/v1/auth/login'],authLimit);
 app.use(express.json({ limit: '16kb' }));
+const taskText = z.strictObject({title:z.string().trim().min(1).max(200), description:z.string().max(4000).optional()});
+app.post('/api/v1/ai/summarize',requireJwt,aiLimit,async(req,res)=>{
+  const input=taskText.safeParse(req.body);
+  if (!input.success) return failure(res,400,'INVALID_INPUT','Check the task title and description.');
+  res.json({summary:await summarize(input.data,res.locals.requestId)});
+});
 app.use('/api/v1', authRoutes);
 app.use('/api/v1', workRoutes);
 app.use('/api/v1', paymentRoutes);
 app.use((error, _req, res, _next) => {
   if (error.type === 'entity.parse.failed') return failure(res, 400, 'INVALID_INPUT', 'Malformed JSON.');
   if (error.status === 413) return failure(res, 413, 'BODY_TOO_LARGE', 'Request body is too large.');
-  console.error('API request failed', _req.method, _req.route?.path, error.name, error.code ?? error.type);
+  if (error instanceof SummaryUnavailable) return failure(res,503,'SUMMARY_UNAVAILABLE','Summary unavailable. Please retry.');
+  logger.error('request_failed',{requestId:res.locals.requestId});
   if (error.type?.startsWith('Stripe')) return failure(res, 502, 'CHECKOUT_UNAVAILABLE', 'Stripe could not complete the checkout request.');
   return failure(res, 500, 'SERVER_ERROR', 'Request could not be completed.');
 });
