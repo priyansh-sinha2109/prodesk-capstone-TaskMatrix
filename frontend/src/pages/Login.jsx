@@ -1,5 +1,6 @@
+import AuthForm from '../components/AuthForm.jsx';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { submitAuth, tokenKey } from '../services/api.js';
 export default function Login() {
   const navigate = useNavigate();
@@ -16,10 +17,5 @@ export default function Login() {
     } catch (error) { setMessage(error.message); }
     finally { setBusy(false); }
   }
-  return <main><h1>Log in</h1><form onSubmit={submit}>
-    <p><label>Email <input name="email" type="email" autoComplete="email" required /></label></p>
-    <p><label>Password <input name="password" type="password" minLength={8} maxLength={72} autoComplete="current-password" required /></label></p>
-    <button disabled={busy}>Log in</button>
-    {message && <p role="alert">{message}</p>}
-  </form><p><Link to="/register">Create an account</Link></p></main>;
+  return <AuthForm {...{submit,busy,message}}/>;
 }

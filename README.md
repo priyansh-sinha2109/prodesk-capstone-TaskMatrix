@@ -2,11 +2,57 @@
 
 TaskMatrix is a proposed agile project management platform for small engineering teams and internal delivery groups. Each task has one project record shared by the backlog, Kanban board and sprint dashboard. A delivery lead can plan the next sprint from that record, a contributor can update it, and a stakeholder can follow progress with read-only access.
 
-**Current phase:** Sprint 2 — MERN authentication. The planning sprint checklist below records the approved design deliverables.
+**Current phase:** Feature Complete sprint. The original product plan and architecture below include future capabilities.
 
 **Designated track:** Full Stack Development (MERN)
 
-## Sprint 2 — local authentication
+## Feature Complete sprint
+
+Backend routes for owner-managed workspaces, projects and tasks are available under `/api/v1`. The JavaScript MERN implementation uses React, Vite, Express, Mongoose, MongoDB Atlas, JWT and Stripe. The dashboard integrates these APIs.
+
+Use Postman to log in and attach the returned `accessToken` as a Bearer token. Create a workspace with `POST /workspaces` and a project with `POST /workspaces/:workspaceId/projects`, each with a JSON body containing `name`. Use the returned `_id` values in the task collection URL `/workspaces/:workspaceId/projects/:projectId/tasks`.
+
+| Method and path relative to the task collection | Input |
+| --- | --- |
+| POST collection | `{"title":"Review scope"}` |
+| GET collection or `/:taskId` | No body |
+| PUT `/:taskId` | `{"title":"Review scope","description":"Updated","status":"IN_PROGRESS","version":0}` using the current task version |
+| DELETE `/:taskId` | No body. Success returns 204. |
+
+The API derives `authorId` from the verified JWT and scopes task queries by author, workspace and project. Writes update the project board version within the same transaction. DELETE archives the task and removes it from active queries. This sprint adds author ownership and PUT alongside the planned API contract.
+
+For Stripe Test Mode, set `STRIPE_SECRET_KEY` and `STRIPE_PRICE_ID` in the ignored backend environment file. Send authenticated `POST /api/v1/payments/create-checkout-session` with no body and open the returned checkout URL. The authenticated `GET /api/v1/payments/checkout-sessions/:sessionId` reports payment status only for the user who started the session. This limited test checkout is a sprint addition to the original PRD.
+
+For a local checkout check, start both servers, sign in at `http://localhost:5173`, and choose **Test checkout** on the dashboard. Use Stripe's test card `4242 4242 4242 4242`, a future expiry date, and any three-digit CVC. After redirect, the protected success page checks the returned session with the API. Cancel a second session to verify the dashboard shows cancellation. Sign in as a second user and request the first user's test session to check for a 404.
+
+The board removes an archived card immediately after confirmation. If the DELETE request fails, the card returns to the same project and the UI shows the error. Atlas CRUD, two-user isolation, hosted Stripe Test Mode checkout and the payment success route were verified.
+
+| Feature Complete priority | Status |
+| --- | --- |
+| P0 | Complete — workspace and project setup, protected task CRUD, persistence and author isolation. |
+| P1 | Complete — browser integration, status updates and optimistic deletion. |
+| P2 | Complete — Stripe Test Mode checkout and success verification. |
+
+Invitations, role administration, task assignment, sprint planning, team collaboration and advanced analytics are planned future functionality. The product requirements and architecture below describe the wider planned system.
+
+### Implemented endpoints
+
+All paths use the `/api/v1` prefix. Except register and login, requests require a Bearer access token.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | `/auth/register`, `/auth/login` | Register and obtain a JWT. |
+| GET | `/me` | Read the authenticated profile. |
+| GET, POST | `/workspaces` | List and create workspaces. |
+| GET, POST | `/workspaces/:workspaceId/projects` | List and create projects. |
+| GET, POST | `/workspaces/:workspaceId/projects/:projectId/tasks` | List and create tasks. |
+| GET, PUT, DELETE | `/workspaces/:workspaceId/projects/:projectId/tasks/:taskId` | Read, update and archive a task. |
+| POST | `/payments/create-checkout-session` | Create a Stripe Test Mode checkout session. |
+| GET | `/payments/checkout-sessions/:sessionId` | Verify the owner's checkout session. |
+
+`PORT`, `FRONTEND_ORIGIN`, `JWT_ISSUER` and `JWT_AUDIENCE` have local defaults. Set `MONGODB_URI` and `JWT_SIGNING_KEY` in `backend/.env`. Set `STRIPE_SECRET_KEY` and `STRIPE_PRICE_ID` for test checkout. The optional frontend `VITE_API_ORIGIN` defaults to `http://localhost:5000`. The API uses the `taskmatrix` database. Both one-time and recurring Stripe test prices are supported.
+
+## Sprint 2 setup
 
 Use Node.js 24 and npm. Sprint 2 runs directly as JavaScript with Express and React JSX. The API listens on port 5000 and the React client on port 5173. In two terminals, start from the repository root.
 

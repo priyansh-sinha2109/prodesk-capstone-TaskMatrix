@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import Dashboard from '../pages/Dashboard.jsx';
 import { getProfile, tokenKey } from '../services/api.js';
-export default function ProtectedRoute() {
+export default function ProtectedRoute({ children }) {
   const [state, setState] = useState({ checking: true });
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -41,5 +41,5 @@ export default function ProtectedRoute() {
     setState({ checking: true }); setAttempt(value => value + 1);
   }}>Retry</button></main>;
   if (!state.user) return <Navigate to="/login" replace />;
-  return <Dashboard user={state.user} />;
+  return children ?? <Dashboard user={state.user} />;
 }
